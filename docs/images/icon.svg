@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 108 108">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="4" y="4" width="100" height="100" rx="22" ry="22" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <!-- Background -->
+    <path fill="#14171F" d="M0,0h108v108h-108z" />
+    <path fill="#1C212D" d="M0,74 L108,24 L108,108 L0,108 Z" />
+    <circle cx="54" cy="54" r="40" fill="#232938" />
+    <!-- Browser window outer frame -->
+    <path fill="#F4EFE6" d="M28,28 L80,28 C82.2,28 84,29.8 84,32 L84,76 C84,78.2 82.2,80 80,80 L28,80 C25.8,80 24,78.2 24,76 L24,32 C24,29.8 25.8,28 28,28 Z" />
+    <!-- Browser top title bar -->
+    <path fill="#262C3A" d="M28,28 L80,28 C82.2,28 84,29.8 84,32 L84,37 L24,37 L24,32 C24,29.8 25.8,28 28,28 Z" />
+    <!-- Browser dots -->
+    <circle cx="30" cy="32.5" r="1.5" fill="#E0473C" />
+    <circle cx="35.5" cy="32.5" r="1.5" fill="#E9B44C" />
+    <circle cx="41" cy="32.5" r="1.5" fill="#7F8FA6" />
+    <!-- Address bar pill -->
+    <rect x="45.5" y="31" width="33" height="3" rx="1.5" fill="#3A4357" />
+    <!-- Pure text lines below -->
+    <path fill="#262C3A" d="M29,72 L58,72 L58,75 L29,75 Z" />
+    <path fill="#6C7689" d="M62,72 L79,72 L79,75 L62,75 Z" />
+    <!-- Shattered Image Frame — Upper-Left Half -->
+    <path fill="#2D3546" d="M29,41 L60,41 L54,48 L57,51 L48,59 L45,57 L36,66 L29,66 Z" />
+    <circle cx="37.5" cy="48.7" r="3.2" fill="#E9B44C" />
+    <path fill="#8C99AE" d="M31,64 L41,53 L47,59 L42,64 Z" />
+    <!-- Shattered Image Frame — Lower-Right Half -->
+    <path fill="#2D3546" d="M66,43 L79,43 L79,68 L42,68 L51,60 L54,62 L63,53 L60,50 Z" />
+    <path fill="#A7B3C6" d="M53,66 L64,54 L76,66 Z" />
+    <!-- Flying shards -->
+    <path fill="#E0473C" d="M62,39 L66,41 L63,44 Z" />
+    <path fill="#2D3546" d="M43,66 L46,69 L41,70 Z" />
+    <path fill="#E0473C" d="M71,39 L74,40 L72,42.5 Z" />
+    <!-- Crimson Fracture Slash -->
+    <path fill="#E0473C" d="M65.5,39.5 L68.5,41.5 L57.5,52.5 L60.5,54.5 L42.5,70.5 L39.5,68.5 L51.5,56.5 L48.5,54.5 Z" />
+  </g>
+</svg>
