@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Browser window outer frame (safe zone 24..84) -->
+    <path
+        android:fillColor="#F4EFE6"
+        android:pathData="M28,28 L80,28 C82.2,28 84,29.8 84,32 L84,76 C84,78.2 82.2,80 80,80 L28,80 C25.8,80 24,78.2 24,76 L24,32 C24,29.8 25.8,28 28,28 Z" />
+
+    <!-- Browser top title bar -->
+    <path
+        android:fillColor="#262C3A"
+        android:pathData="M28,28 L80,28 C82.2,28 84,29.8 84,32 L84,37 L24,37 L24,32 C24,29.8 25.8,28 28,28 Z" />
+
+    <!-- Browser window dots -->
+    <path
+        android:fillColor="#E0473C"
+        android:pathData="M30,31 A1.5,1.5 0 1,0 30,34 A1.5,1.5 0 1,0 30,31 Z" />
+    <path
+        android:fillColor="#E9B44C"
+        android:pathData="M35.5,31 A1.5,1.5 0 1,0 35.5,34 A1.5,1.5 0 1,0 35.5,31 Z" />
+    <path
+        android:fillColor="#7F8FA6"
+        android:pathData="M41,31 A1.5,1.5 0 1,0 41,34 A1.5,1.5 0 1,0 41,31 Z" />
+
+    <!-- Address bar pill in browser chrome -->
+    <path
+        android:fillColor="#3A4357"
+        android:pathData="M47,31 L77,31 C77.8,31 78.5,31.7 78.5,32.5 C78.5,33.3 77.8,34 77,34 L47,34 C46.2,34 45.5,33.3 45.5,32.5 C45.5,31.7 46.2,31 47,31 Z" />
+
+    <!-- Pure text lines inside the browser page (left & bottom — text survives!) -->
+    <path
+        android:fillColor="#262C3A"
+        android:pathData="M29,72 L58,72 L58,75 L29,75 Z" />
+    <path
+        android:fillColor="#6C7689"
+        android:pathData="M62,72 L79,72 L79,75 L62,75 Z" />
+
+    <!-- SHATTERED IMAGE FRAME — Upper-Left Half (shifted slightly up-left) -->
+    <path
+        android:fillColor="#2D3546"
+        android:pathData="M29,41 L60,41 L54,48 L57,51 L48,59 L45,57 L36,66 L29,66 Z" />
+
+    <!-- Sun inside Upper-Left Half of shattered image -->
+    <path
+        android:fillColor="#E9B44C"
+        android:pathData="M37.5,45.5 A3.2,3.2 0 1,0 37.5,51.9 A3.2,3.2 0 1,0 37.5,45.5 Z" />
+
+    <!-- Left mountain peak in Upper-Left Half -->
+    <path
+        android:fillColor="#8C99AE"
+        android:pathData="M31,64 L41,53 L47,59 L42,64 Z" />
+
+    <!-- SHATTERED IMAGE FRAME — Lower-Right Half (shifted slightly down-right) -->
+    <path
+        android:fillColor="#2D3546"
+        android:pathData="M66,43 L79,43 L79,68 L42,68 L51,60 L54,62 L63,53 L60,50 Z" />
+
+    <!-- Right mountain peak in Lower-Right Half -->
+    <path
+        android:fillColor="#A7B3C6"
+        android:pathData="M53,66 L64,54 L76,66 Z" />
+
+    <!-- Flying geometric shards from the shattered image -->
+    <path
+        android:fillColor="#E0473C"
+        android:pathData="M62,39 L66,41 L63,44 Z" />
+    <path
+        android:fillColor="#2D3546"
+        android:pathData="M43,66 L46,69 L41,70 Z" />
+    <path
+        android:fillColor="#E0473C"
+        android:pathData="M71,39 L74,40 L72,42.5 Z" />
+
+    <!-- Iconoclast Crimson Fracture Slash cutting clean across the image -->
+    <path
+        android:fillColor="#E0473C"
+        android:pathData="M65.5,39.5 L68.5,41.5 L57.5,52.5 L60.5,54.5 L42.5,70.5 L39.5,68.5 L51.5,56.5 L48.5,54.5 Z" />
+</vector>

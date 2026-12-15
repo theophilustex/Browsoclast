@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Monochrome themed icon: browser outline + shattered image + slash -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M28,28 L80,28 C82.2,28 84,29.8 84,32 L84,76 C84,78.2 82.2,80 80,80 L28,80 C25.8,80 24,78.2 24,76 L24,32 C24,29.8 25.8,28 28,28 Z M28,37 L28,76 L80,76 L80,37 Z" />
+
+    <!-- Shattered upper-left image piece -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M31,41 L59,41 L47,55 L31,66 Z" />
+
+    <!-- Shattered lower-right image piece -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M65,43 L77,43 L77,67 L43,67 L55,55 Z" />
+
+    <!-- Text bar below -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M31,70 L77,70 L77,73 L31,73 Z" />
+</vector>
