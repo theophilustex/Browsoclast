@@ -51,25 +51,6 @@
 
 ---
 
-## How the 3-Layer Iconoclast Shield Works
-
-<p align="center">
-  <img src="docs/images/shield-architecture.jpg" alt="Browsoclast 3-Layer Iconoclast Shield Architecture" width="100%" />
-</p>
-
-```mermaid
-flowchart LR
-    A["URL / Clicked Link"] --> B["ContentBlocker & URL Cleaner\n(Adult + Custom Domains + Strip utm_*)"]
-    B --> C{"HTTPS-Only Check"}
-    C -- "http:// unapproved" --> W["HTTP Warning Dialog\n(Try HTTPS / Load Anyway)"]
-    C -- "https:// or approved" --> D["Layer 1: WebView Settings\n(blockNetworkImage, No 3P Cookies)"]
-    D --> E["Layer 2: shouldInterceptRequest\n(Block Images, Trackers, Adult Hosts)"]
-    E --> F["Layer 3: CSS + MutationObserver\n(Purge DOM Images, Safe UI SVGs, Dark/Font CSS)"]
-    F --> G["Pure Text Page · Full CSS & JS"]
-```
-
----
-
 ## Building & Installing
 
 ### Prerequisites
