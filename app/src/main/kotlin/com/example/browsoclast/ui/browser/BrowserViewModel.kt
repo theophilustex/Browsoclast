@@ -196,6 +196,30 @@ class BrowserViewModel : ViewModel() {
         }
     }
 
+    fun selectNextTab(): Boolean {
+        var switched = false
+        _uiState.update { state ->
+            if (state.tabs.size <= 1) return@update state
+            val idx = state.tabs.indexOfFirst { it.id == state.activeTabId }.coerceAtLeast(0)
+            val nextIdx = (idx + 1) % state.tabs.size
+            switched = nextIdx != idx
+            state.copy(activeTabId = state.tabs[nextIdx].id)
+        }
+        return switched
+    }
+
+    fun selectPreviousTab(): Boolean {
+        var switched = false
+        _uiState.update { state ->
+            if (state.tabs.size <= 1) return@update state
+            val idx = state.tabs.indexOfFirst { it.id == state.activeTabId }.coerceAtLeast(0)
+            val prevIdx = (idx - 1 + state.tabs.size) % state.tabs.size
+            switched = prevIdx != idx
+            state.copy(activeTabId = state.tabs[prevIdx].id)
+        }
+        return switched
+    }
+
     fun closeTab(tabId: String) {
         _uiState.update { state ->
             val remaining = state.tabs.filterNot { it.id == tabId }

@@ -235,4 +235,28 @@ class BrowserViewModelTest {
         assertEquals("2h ago", HistoryStore.formatRelativeTime(now - 7_200_000L, now))
         assertEquals("Yesterday", HistoryStore.formatRelativeTime(now - 90_000_000L, now))
     }
+
+    @Test
+    fun cyclesTabsWithSwipeHelpers() {
+        val vm = BrowserViewModel()
+        val firstId = vm.uiState.value.activeTabId
+        assertFalse(vm.selectNextTab())
+        assertFalse(vm.selectPreviousTab())
+
+        val secondId = vm.newTab()
+        val thirdId = vm.newTab()
+        assertEquals(thirdId, vm.uiState.value.activeTabId)
+
+        assertTrue(vm.selectNextTab())
+        assertEquals(firstId, vm.uiState.value.activeTabId)
+
+        assertTrue(vm.selectNextTab())
+        assertEquals(secondId, vm.uiState.value.activeTabId)
+
+        assertTrue(vm.selectPreviousTab())
+        assertEquals(firstId, vm.uiState.value.activeTabId)
+
+        assertTrue(vm.selectPreviousTab())
+        assertEquals(thirdId, vm.uiState.value.activeTabId)
+    }
 }

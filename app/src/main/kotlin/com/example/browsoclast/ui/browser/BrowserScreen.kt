@@ -23,6 +23,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -105,6 +106,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -117,6 +120,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.browsoclast.R
 import com.example.browsoclast.browser.BrowsoclastWebViewFactory
 import com.example.browsoclast.browser.ContentBlocker
@@ -124,6 +128,8 @@ import com.example.browsoclast.browser.ImageBlocker
 import com.example.browsoclast.browser.PageCallbacks
 import com.example.browsoclast.browser.PageFont
 import com.example.browsoclast.browser.SearchEngine
+import com.example.browsoclast.browser.UpdateCheckResult
+import com.example.browsoclast.browser.UpdateChecker
 import com.example.browsoclast.browser.UrlHelper
 import com.example.browsoclast.browser.WebViewSecurity
 import com.example.browsoclast.ui.theme.ObsidianBg
@@ -181,6 +187,18 @@ fun BrowserScreen(
     var showMenu by remember { mutableStateOf(false) }
     var longPressedLinkUrl by remember { mutableStateOf<String?>(null) }
     var pendingDownload by remember { mutableStateOf<PendingDownloadRequest?>(null) }
+
+    // Manual Check for Updates state (zero background requests)
+    val appVersionName = remember(context) {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0"
+        } catch (_: Exception) {
+            "1.0"
+        }
+    }
+    var isCheckingUpdates by remember { mutableStateOf(false) }
+    var updateStatusText by remember { mutableStateOf<String?>(null) }
+    var availableUpdate by remember { mutableStateOf<UpdateCheckResult.UpdateAvailable?>(null) }
 
     // Bookmark Export / Import launchers (Storage Access Framework, zero permissions needed)
     val exportBookmarksLauncher = rememberLauncherForActivityResult(
@@ -951,6 +969,25 @@ fun BrowserScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
+                            .pointerInput(uiState.tabs.size) {
+                                var totalDrag = 0f
+                                detectHorizontalDragGestures(
+                                    onDragStart = { totalDrag = 0f },
+                                    onHorizontalDrag = { _, dragAmount ->
+                                        totalDrag += dragAmount
+                                    },
+                                    onDragEnd = {
+                                        if (uiState.tabs.size > 1) {
+                                            when {
+                                                totalDrag < -72f -> viewModel.selectNextTab()
+                                                totalDrag > 72f -> viewModel.selectPreviousTab()
+                                            }
+                                        }
+                                        totalDrag = 0f
+                                    },
+                                    onDragCancel = { totalDrag = 0f }
+                                )
+                            }
                             .padding(horizontal = 8.dp),
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically
@@ -1249,17 +1286,28 @@ fun BrowserScreen(
                 )
             } else {
                 val activeWebView = remember(activeTab.id) { getOrCreateWebView(activeTab) }
+                val refreshAccentArgb = chromeAccentColor.toArgb()
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
-                        FrameLayout(ctx).apply {
+                        SwipeRefreshLayout(ctx).apply {
                             layoutParams = ViewGroup.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT
                             )
+                            setColorSchemeColors(refreshAccentArgb)
+                            val frame = FrameLayout(ctx).apply {
+                                layoutParams = ViewGroup.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT
+                                )
+                            }
+                            addView(frame)
                         }
                     },
-                    update = { container ->
+                    update = { swipeRefresh ->
+                        swipeRefresh.setColorSchemeColors(refreshAccentArgb)
+                        val container = swipeRefresh.getChildAt(0) as FrameLayout
                         if (container.childCount == 0 || container.getChildAt(0) !== activeWebView) {
                             container.removeAllViews()
                             (activeWebView.parent as? ViewGroup)?.removeView(activeWebView)
@@ -1270,6 +1318,15 @@ fun BrowserScreen(
                                     ViewGroup.LayoutParams.MATCH_PARENT
                                 )
                             )
+                        }
+                        swipeRefresh.setOnChildScrollUpCallback { _, _ ->
+                            activeWebView.scrollY > 0
+                        }
+                        swipeRefresh.setOnRefreshListener {
+                            activeWebView.reload()
+                        }
+                        if (!activeTab.isLoading && swipeRefresh.isRefreshing) {
+                            swipeRefresh.isRefreshing = false
                         }
                     }
                 )
@@ -1774,9 +1831,92 @@ fun BrowserScreen(
                     }
                 }
 
+                HorizontalDivider()
+
+                Text(
+                    text = "ABOUT & UPDATES",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Browsoclast v$appVersionName",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = updateStatusText ?: "Manual check only · No background pings",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            isCheckingUpdates = true
+                            updateStatusText = "Checking GitHub Releases..."
+                            scope.launch {
+                                when (val result = UpdateChecker.checkForUpdates(appVersionName)) {
+                                    is UpdateCheckResult.UpdateAvailable -> {
+                                        updateStatusText = "Update available: ${result.latestVersion}"
+                                        showSettingsSheet = false
+                                        availableUpdate = result
+                                    }
+                                    is UpdateCheckResult.UpToDate -> {
+                                        updateStatusText = "You're up to date (v${result.currentVersion})"
+                                    }
+                                    is UpdateCheckResult.Error -> {
+                                        updateStatusText = result.message
+                                    }
+                                }
+                                isCheckingUpdates = false
+                            }
+                        },
+                        enabled = !isCheckingUpdates
+                    ) {
+                        Text(if (isCheckingUpdates) "Checking..." else "Check for Updates")
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+
+    // Manual Update Available Dialog
+    val update = availableUpdate
+    if (update != null) {
+        AlertDialog(
+            onDismissRequest = { availableUpdate = null },
+            title = { Text("Update Available (${update.latestVersion})") },
+            text = {
+                Text("A newer version of Browsoclast is available on GitHub Releases. You are currently running v$appVersionName.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val url = update.releaseUrl
+                        availableUpdate = null
+                        navigateTo(url)
+                    }
+                ) {
+                    Text("Open Release Page")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { availableUpdate = null }) {
+                    Text("Later")
+                }
+            }
+        )
     }
 
     // History Bottom Sheet
