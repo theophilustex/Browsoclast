@@ -1290,24 +1290,25 @@ fun BrowserScreen(
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
+                        val frame = FrameLayout(ctx).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT
+                            )
+                        }
                         SwipeRefreshLayout(ctx).apply {
                             layoutParams = ViewGroup.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT
                             )
                             setColorSchemeColors(refreshAccentArgb)
-                            val frame = FrameLayout(ctx).apply {
-                                layoutParams = ViewGroup.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                    ViewGroup.LayoutParams.MATCH_PARENT
-                                )
-                            }
                             addView(frame)
+                            tag = frame
                         }
                     },
                     update = { swipeRefresh ->
                         swipeRefresh.setColorSchemeColors(refreshAccentArgb)
-                        val container = swipeRefresh.getChildAt(0) as FrameLayout
+                        val container = swipeRefresh.tag as FrameLayout
                         if (container.childCount == 0 || container.getChildAt(0) !== activeWebView) {
                             container.removeAllViews()
                             (activeWebView.parent as? ViewGroup)?.removeView(activeWebView)
