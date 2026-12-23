@@ -120,7 +120,8 @@ class BrowserDownloadManager(private val context: Context) {
             if (!userAgent.isNullOrBlank()) {
                 addRequestHeader("User-Agent", userAgent)
             }
-            if (!isPrivate) {
+            // Never attach cookies on Private Tabs or unencrypted http:// downloads
+            if (!isPrivate && scheme == "https") {
                 val cookies = CookieManager.getInstance().getCookie(url)
                 if (!cookies.isNullOrBlank()) {
                     addRequestHeader("Cookie", cookies)
