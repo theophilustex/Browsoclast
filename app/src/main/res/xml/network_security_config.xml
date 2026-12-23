@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Trust only system CAs (blocks rogue user-installed MITM certificates).
+         Cleartext is permitted at the OS layer solely so explicit user-approved
+         "Load HTTP Anyway" overrides in Browsoclast's HTTPS-Only dialog work. -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

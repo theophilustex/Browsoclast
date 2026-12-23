@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import com.example.browsoclast.browser.BrowsoclastWebViewFactory
 import com.example.browsoclast.browser.ContentBlocker
 import com.example.browsoclast.browser.UrlHelper
+import com.example.browsoclast.browser.WebViewSecurity
+import com.example.browsoclast.ui.browser.BrowserPreferences
 import com.example.browsoclast.ui.browser.BrowserScreen
 import com.example.browsoclast.ui.browser.BrowserViewModel
 import com.example.browsoclast.ui.browser.HistoryStore
@@ -26,6 +29,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Load saved preferences BEFORE handling incoming intents so custom blocklists
+        // and HTTPS-Only rules are enforced even on cold-start ACTION_VIEW launches.
+        browserViewModel.applySavedSettings(BrowserPreferences(this).load())
         handleIncomingIntent(intent)
 
         enableEdgeToEdge()
@@ -53,6 +59,7 @@ class MainActivity : ComponentActivity() {
             CookieManager.getInstance().removeAllCookies(null)
             CookieManager.getInstance().flush()
             WebStorage.getInstance().deleteAllData()
+            BrowsoclastWebViewFactory.wipePrivateProfile()
             HistoryStore(this).clear()
             browserViewModel.clearHistory()
             cacheDir?.deleteRecursively()
@@ -64,6 +71,7 @@ class MainActivity : ComponentActivity() {
             CookieManager.getInstance().removeAllCookies(null)
             CookieManager.getInstance().flush()
             WebStorage.getInstance().deleteAllData()
+            BrowsoclastWebViewFactory.wipePrivateProfile()
             HistoryStore(this).clear()
             browserViewModel.burnAllTabs()
         }
@@ -74,7 +82,10 @@ class MainActivity : ComponentActivity() {
         if (intent?.action == Intent.ACTION_VIEW) {
             val rawUrl = intent.dataString
             val state = browserViewModel.uiState.value
-            if (!rawUrl.isNullOrBlank() && !ContentBlocker.isBlockedUrl(rawUrl, state.customBlockedDomains)) {
+            if (!rawUrl.isNullOrBlank() &&
+                WebViewSecurity.isAllowedNavigationScheme(rawUrl) &&
+                !ContentBlocker.isBlockedUrl(rawUrl, state.customBlockedDomains)
+            ) {
                 val url = if (state.stripTrackingParams) {
                     UrlHelper.stripTrackingParameters(rawUrl)
                 } else {

@@ -1,12 +1,17 @@
 package com.example.browsoclast.ui.browser
 
+import android.app.Activity
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PersistableBundle
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.CookieManager
+import android.webkit.URLUtil
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -120,6 +125,7 @@ import com.example.browsoclast.browser.PageCallbacks
 import com.example.browsoclast.browser.PageFont
 import com.example.browsoclast.browser.SearchEngine
 import com.example.browsoclast.browser.UrlHelper
+import com.example.browsoclast.browser.WebViewSecurity
 import com.example.browsoclast.ui.theme.ObsidianBg
 import com.example.browsoclast.ui.theme.PrivateAccent
 import com.example.browsoclast.ui.theme.PrivateMuted
@@ -129,6 +135,15 @@ import com.example.browsoclast.ui.theme.PrivateSurfaceVariant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONTokener
+
+private data class PendingDownloadRequest(
+    val url: String,
+    val fileName: String,
+    val userAgent: String?,
+    val contentDisposition: String?,
+    val mimeType: String?,
+    val isPrivate: Boolean
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,6 +180,7 @@ fun BrowserScreen(
     var showShieldDialog by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var longPressedLinkUrl by remember { mutableStateOf<String?>(null) }
+    var pendingDownload by remember { mutableStateOf<PendingDownloadRequest?>(null) }
 
     // Bookmark Export / Import launchers (Storage Access Framework, zero permissions needed)
     val exportBookmarksLauncher = rememberLauncherForActivityResult(
@@ -239,12 +255,23 @@ fun BrowserScreen(
         uiState.stripTrackingParams,
         uiState.httpsOnlyMode,
         uiState.clearOnExit,
+        uiState.blockScreenshots,
         uiState.javaScriptEnabled,
         uiState.jsDisabledHosts,
         uiState.jsEnabledHosts
     ) {
         if (prefsLoaded) {
             preferences.saveSettings(uiState)
+        }
+    }
+
+    // Dynamically enforce FLAG_SECURE on Private Tabs or whenever "Block Screenshots" is enabled
+    LaunchedEffect(activeTab.isPrivate, uiState.blockScreenshots) {
+        val window = (context as? Activity)?.window ?: return@LaunchedEffect
+        if (activeTab.isPrivate || uiState.blockScreenshots) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 
@@ -367,6 +394,11 @@ fun BrowserScreen(
                     onHttpNavigationBlocked = { httpUrl ->
                         viewModel.requestHttpWarning(httpUrl)
                     },
+                    onSslError = { host ->
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Blocked insecure TLS certificate on $host")
+                        }
+                    },
                     onLinkLongPressed = { url ->
                         if (ContentBlocker.isBlockedUrl(url, viewModel.uiState.value.customBlockedDomains)) {
                             scope.launch {
@@ -383,35 +415,26 @@ fun BrowserScreen(
                     },
                     onDownloadRequested = { url, userAgent, contentDisposition, mimeType ->
                         val state = viewModel.uiState.value
-                        if (ContentBlocker.isBlockedUrl(url, state.customBlockedDomains)) {
+                        if (!WebViewSecurity.isAllowedNavigationScheme(url)) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Blocked unsupported download scheme")
+                            }
+                        } else if (ContentBlocker.isBlockedUrl(url, state.customBlockedDomains)) {
                             scope.launch {
                                 snackbarHostState.showSnackbar("Download blocked by content filter")
                             }
                         } else {
-                            val record = downloadManager.enqueueDownload(
+                            val guessedName = BrowserDownloadManager.sanitizeFileName(
+                                URLUtil.guessFileName(url, contentDisposition, mimeType)
+                            )
+                            pendingDownload = PendingDownloadRequest(
                                 url = url,
+                                fileName = guessedName,
                                 userAgent = userAgent,
                                 contentDisposition = contentDisposition,
                                 mimeType = mimeType,
                                 isPrivate = tab.isPrivate
                             )
-                            if (record != null) {
-                                viewModel.addDownloadRecord(record)
-                                scope.launch {
-                                    val result = snackbarHostState.showSnackbar(
-                                        message = "Downloading ${record.fileName}",
-                                        actionLabel = "View",
-                                        duration = SnackbarDuration.Short
-                                    )
-                                    if (result == SnackbarResult.ActionPerformed) {
-                                        showDownloadsSheet = true
-                                    }
-                                }
-                            } else {
-                                scope.launch {
-                                    snackbarHostState.showSnackbar("Unable to download this file link")
-                                }
-                            }
                         }
                     },
                     isShowAltTextEnabled = { viewModel.uiState.value.showAltText },
@@ -485,7 +508,7 @@ fun BrowserScreen(
         if (tab.isPrivate) {
             val remainingPrivate = viewModel.uiState.value.tabs.count { it.isPrivate && it.id != tab.id }
             if (remainingPrivate == 0) {
-                CookieManager.getInstance().removeSessionCookies(null)
+                BrowsoclastWebViewFactory.wipePrivateProfile()
             }
         }
     }
@@ -494,6 +517,7 @@ fun BrowserScreen(
         CookieManager.getInstance().removeAllCookies(null)
         CookieManager.getInstance().flush()
         WebStorage.getInstance().deleteAllData()
+        BrowsoclastWebViewFactory.wipePrivateProfile()
         webViewPool.values.forEach { wv ->
             (wv.parent as? ViewGroup)?.removeView(wv)
             wv.stopLoading()
@@ -525,7 +549,14 @@ fun BrowserScreen(
         if (urlToCopy.isBlank()) return
         val cleanUrl = UrlHelper.stripTrackingParameters(urlToCopy)
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("URL", cleanUrl))
+        val clip = ClipData.newPlainText("URL", cleanUrl).apply {
+            if (activeTab.isPrivate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                description.extras = PersistableBundle().apply {
+                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                }
+            }
+        }
+        clipboard?.setPrimaryClip(clip)
         scope.launch {
             snackbarHostState.showSnackbar("Clean link copied")
         }
@@ -1458,6 +1489,13 @@ fun BrowserScreen(
                     onCheckedChange = { viewModel.setClearOnExit(it) }
                 )
 
+                SettingsSwitchRow(
+                    title = "Block Screenshots Everywhere",
+                    subtitle = "Hides app in Recents & blocks captures (always on in Private Tabs)",
+                    checked = uiState.blockScreenshots,
+                    onCheckedChange = { viewModel.setBlockScreenshots(it) }
+                )
+
                 Button(
                     onClick = {
                         showSettingsSheet = false
@@ -2256,6 +2294,84 @@ fun BrowserScreen(
             },
             confirmButton = {
                 TextButton(onClick = { longPressedLinkUrl = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Download Confirmation Dialog (prevents silent drive-by downloads)
+    val dlRequest = pendingDownload
+    if (dlRequest != null) {
+        val isInsecureHttp = UrlHelper.isHttpUrl(dlRequest.url)
+        AlertDialog(
+            onDismissRequest = { pendingDownload = null },
+            icon = {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_download),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = { Text("Download File?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = dlRequest.fileName,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "From: ${UrlHelper.displayHost(dlRequest.url)}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (isInsecureHttp) {
+                        Text(
+                            text = "Warning: This download uses unencrypted HTTP. Cookies will not be sent.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDownload = null
+                        val record = downloadManager.enqueueDownload(
+                            url = dlRequest.url,
+                            userAgent = dlRequest.userAgent,
+                            contentDisposition = dlRequest.contentDisposition,
+                            mimeType = dlRequest.mimeType,
+                            isPrivate = dlRequest.isPrivate
+                        )
+                        if (record != null) {
+                            viewModel.addDownloadRecord(record)
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "Downloading ${record.fileName}",
+                                    actionLabel = "View",
+                                    duration = SnackbarDuration.Short
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    showDownloadsSheet = true
+                                }
+                            }
+                        } else {
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Unable to download this file link")
+                            }
+                        }
+                    }
+                ) {
+                    Text("Download")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDownload = null }) {
                     Text("Cancel")
                 }
             }

@@ -19,6 +19,7 @@ data class SavedBrowserSettings(
     val stripTrackingParams: Boolean,
     val httpsOnlyMode: Boolean,
     val clearOnExit: Boolean,
+    val blockScreenshots: Boolean,
     val javaScriptEnabled: Boolean,
     val jsDisabledHosts: Set<String>,
     val jsEnabledHosts: Set<String>,
@@ -46,6 +47,7 @@ class BrowserPreferences(context: Context) {
             stripTrackingParams = prefs.getBoolean(KEY_STRIP_TRACKING_PARAMS, true),
             httpsOnlyMode = prefs.getBoolean(KEY_HTTPS_ONLY, true),
             clearOnExit = prefs.getBoolean(KEY_CLEAR_ON_EXIT, false),
+            blockScreenshots = prefs.getBoolean(KEY_BLOCK_SCREENSHOTS, false),
             javaScriptEnabled = prefs.getBoolean(KEY_JS_ENABLED, true),
             jsDisabledHosts = prefs.getStringSet(KEY_JS_DISABLED_HOSTS, emptySet())?.toSet() ?: emptySet(),
             jsEnabledHosts = prefs.getStringSet(KEY_JS_ENABLED_HOSTS, emptySet())?.toSet() ?: emptySet(),
@@ -66,6 +68,7 @@ class BrowserPreferences(context: Context) {
             .putBoolean(KEY_STRIP_TRACKING_PARAMS, state.stripTrackingParams)
             .putBoolean(KEY_HTTPS_ONLY, state.httpsOnlyMode)
             .putBoolean(KEY_CLEAR_ON_EXIT, state.clearOnExit)
+            .putBoolean(KEY_BLOCK_SCREENSHOTS, state.blockScreenshots)
             .putBoolean(KEY_JS_ENABLED, state.javaScriptEnabled)
             .putStringSet(KEY_JS_DISABLED_HOSTS, state.jsDisabledHosts)
             .putStringSet(KEY_JS_ENABLED_HOSTS, state.jsEnabledHosts)
@@ -122,6 +125,7 @@ class BrowserPreferences(context: Context) {
         private const val KEY_STRIP_TRACKING_PARAMS = "strip_tracking_params"
         private const val KEY_HTTPS_ONLY = "https_only"
         private const val KEY_CLEAR_ON_EXIT = "clear_on_exit"
+        private const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"
         private const val KEY_JS_ENABLED = "js_enabled"
         private const val KEY_JS_DISABLED_HOSTS = "js_disabled_hosts"
         private const val KEY_JS_ENABLED_HOSTS = "js_enabled_hosts"

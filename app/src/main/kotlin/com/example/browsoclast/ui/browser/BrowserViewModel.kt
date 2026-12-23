@@ -45,6 +45,7 @@ data class BrowserUiState(
     val stripTrackingParams: Boolean = true,
     val httpsOnlyMode: Boolean = true,
     val clearOnExit: Boolean = false,
+    val blockScreenshots: Boolean = false,
     val javaScriptEnabled: Boolean = true,
     val jsDisabledHosts: Set<String> = emptySet(),
     val jsEnabledHosts: Set<String> = emptySet(),
@@ -117,6 +118,7 @@ class BrowserViewModel : ViewModel() {
                 stripTrackingParams = saved.stripTrackingParams,
                 httpsOnlyMode = saved.httpsOnlyMode,
                 clearOnExit = saved.clearOnExit,
+                blockScreenshots = saved.blockScreenshots,
                 javaScriptEnabled = saved.javaScriptEnabled,
                 jsDisabledHosts = saved.jsDisabledHosts,
                 jsEnabledHosts = saved.jsEnabledHosts,
@@ -529,6 +531,10 @@ class BrowserViewModel : ViewModel() {
 
     fun setClearOnExit(enabled: Boolean) {
         _uiState.update { it.copy(clearOnExit = enabled) }
+    }
+
+    fun setBlockScreenshots(enabled: Boolean) {
+        _uiState.update { it.copy(blockScreenshots = enabled) }
     }
 
     fun setJavaScriptEnabled(enabled: Boolean) {
